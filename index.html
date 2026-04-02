@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>财富自由计算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+    body { font-family: 'Noto Sans SC', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen">
+  <div class="max-w-5xl mx-auto p-6">
+    <h1 class="text-4xl font-bold text-center mb-2">财富自由计算器</h1>
+    <p class="text-center text-gray-500 dark:text-gray-400 mb-8">输入本金和每年开销，立即知道还能撑多久</p>
+
+    <!-- 主计算器 -->
+    <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-8 mb-10">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- 本金 -->
+        <div>
+          <label class="block text-sm font-medium mb-2">你的本金（元）</label>
+          <div class="flex gap-2 mb-3 flex-wrap">
+            <button onclick="quickPrincipal(1000000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">100万</button>
+            <button onclick="quickPrincipal(1500000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">150万</button>
+            <button onclick="quickPrincipal(3000000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">300万</button>
+            <button onclick="quickPrincipal(5000000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">500万</button>
+            <button onclick="quickPrincipal(10000000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">1000万</button>
+            <button onclick="quickPrincipal(20000000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">2000万</button>
+            <button onclick="quickPrincipal(30000000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">3000万</button>
+          </div>
+          <input id="principal" type="range" min="100000" max="300000000" step="10000" value="3000000" class="w-full accent-blue-500" oninput="updateValue(this,'pValue')">
+          <div class="flex justify-between text-sm"><span>10万</span><span id="pValue" class="font-semibold">300万</span><span>3亿</span></div>
+        </div>
+
+        <!-- 每年开销 -->
+        <div>
+          <label class="block text-sm font-medium mb-2">每年开销（元）</label>
+          <div class="flex gap-2 mb-3 flex-wrap">
+            <button onclick="quickSpend(20000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">2万</button>
+            <button onclick="quickSpend(35000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">3.5万</button>
+            <button onclick="quickSpend(50000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">5万</button>
+            <button onclick="quickSpend(100000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">10万</button>
+            <button onclick="quickSpend(200000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">20万</button>
+            <button onclick="quickSpend(300000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">30万</button>
+            <button onclick="quickSpend(500000)" class="px-4 py-2 bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 rounded-full text-sm">50万</button>
+          </div>
+          <input id="spend" type="range" min="10000" max="5000000" step="1000" value="50000" class="w-full accent-blue-500" oninput="updateValue(this,'sValue')">
+          <div class="flex justify-between text-sm"><span>1万</span><span id="sValue" class="font-semibold">5万</span><span>500万</span></div>
+        </div>
+
+        <!-- 年利率 -->
+        <div>
+          <label class="block text-sm font-medium mb-2">年利率（%）</label>
+          <input id="rate" type="range" min="0" max="10" step="0.1" value="1.8" class="w-full accent-blue-500" oninput="updateValue(this,'rValue')">
+          <div class="flex justify-between text-sm"><span>0%</span><span id="rValue" class="font-semibold">1.8%</span><span>10%</span></div>
+        </div>
+      </div>
+
+      <div class="mt-8 flex justify-center">
+        <button onclick="calculate()" 
+                class="px-12 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xl font-medium rounded-2xl shadow-lg hover:shadow-2xl transition">
+          立即计算
+        </button>
+      </div>
+
+      <!-- 结果展示 -->
+      <div id="result" class="mt-8 hidden text-center">
+        <div id="resultText" class="text-6xl font-bold mb-4"></div>
+        <p id="resultDesc" class="text-2xl"></p>
+      </div>
+    </div>
+
+    <!-- 亮点功能区 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      <!-- 生成表格 -->
+      <div onclick="generateTable()" class="bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6 cursor-pointer hover:scale-105 transition flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-700">
+        <span class="text-5xl mb-3">📊</span>
+        <span class="text-xl font-semibold">一键生成完整彩色表格</span>
+        <span class="text-sm text-gray-500">和原图一模一样，支持当前利率</span>
+      </div>
+
+      <!-- 曲线图卡片 -->
+      <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6">
+        <div class="flex justify-between items-center mb-4">
+          <span class="text-xl font-semibold">余额随时间变化曲线</span>
+        </div>
+        <canvas id="balanceChart" class="w-full h-64"></canvas>
+      </div>
+    </div>
+
+    <!-- 反向计算器 + 高级选项 -->
+    <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-8 mb-10">
+      <h2 class="text-2xl font-bold mb-6">反向计算 + 高级设置</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- 反向 -->
+        <div>
+          <label class="block text-sm mb-2">想活多少年？</label>
+          <input id="targetYears" type="number" value="30" class="w-full px-4 py-3 border rounded-2xl text-lg">
+          <button onclick="reverseCalculate()" class="mt-4 w-full py-3 bg-green-600 text-white rounded-2xl">算出需要多少本金</button>
+          <div id="reverseResult" class="mt-4 text-xl font-bold text-green-600"></div>
+        </div>
+
+        <!-- 高级选项 -->
+        <div class="md:col-span-2">
+          <div class="flex items-center gap-2 mb-4">
+            <label class="font-medium">通胀率</label>
+            <input id="inflation" type="range" min="0" max="5" step="0.1" value="2" class="flex-1 accent-green-500">
+            <span id="infValue" class="font-semibold">2%</span>
+          </div>
+          <div class="flex items-center gap-2 mb-4">
+            <label class="font-medium">每年额外收入</label>
+            <input id="extraIncome" type="number" value="0" class="flex-1 px-4 py-2 border rounded-2xl">
+          </div>
+          <div class="flex items-center justify-between">
+            <label class="font-medium">4%法则对比</label>
+            <button onclick="toggleFourPercent()" id="fourBtn"
+                    class="px-6 py-2 text-sm rounded-2xl border">开启4%法则</button>
+          </div>
+          <div id="fourResult" class="mt-4 text-sm hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 表格容器（动态生成） -->
+    <div id="tableContainer" class="hidden mt-10"></div>
+
+    <!-- 底部按钮栏 -->
+    <div class="flex flex-wrap gap-4 justify-center">
+      <button onclick="exportPNG()" class="px-6 py-3 bg-gray-800 text-white rounded-2xl flex items-center gap-2">
+        📸 导出为图片
+      </button>
+      <button onclick="exportExcel()" class="px-6 py-3 bg-gray-800 text-white rounded-2xl flex items-center gap-2">
+        📤 导出为Excel
+      </button>
+      <button onclick="shareLink()" class="px-6 py-3 bg-blue-600 text-white rounded-2xl flex items-center gap-2">
+        🔗 生成分享链接
+      </button>
+      <button onclick="toggleDark()" class="px-6 py-3 bg-gray-800 text-white rounded-2xl">🌙 切换暗黑模式</button>
+    </div>
+  </div>
+
+  <script>
+    // Tailwind 初始化
+    function initTailwind() {
+      tailwind.config = {
+        content: [],
+        darkMode: 'class',
+      }
+    }
+
+    let chartInstance = null;
+
+    function formatMoney(num) {
+      return (num / 10000).toFixed(1) + '万';
+    }
+
+    function updateValue(input, id) {
+      let val = parseFloat(input.value);
+      if (id === 'pValue') document.getElementById('pValue').textContent = formatMoney(val);
+      if (id === 'sValue') document.getElementById('sValue').textContent = formatMoney(val);
+      if (id === 'rValue') document.getElementById('rValue').textContent = val + '%';
+    }
+
+    function quickPrincipal(v) {
+      document.getElementById('principal').value = v;
+      updateValue(document.getElementById('principal'), 'pValue');
+      calculate();
+    }
+
+    function quickSpend(v) {
+      document.getElementById('spend').value = v;
+      updateValue(document.getElementById('spend'), 'sValue');
+      calculate();
+    }
+
+    function calculate() {
+      const P = parseFloat(document.getElementById('principal').value);
+      let W = parseFloat(document.getElementById('spend').value);
+      const r = parseFloat(document.getElementById('rate').value) / 100;
+      const extra = parseFloat(document.getElementById('extraIncome').value) || 0;
+      W = Math.max(W - extra, 0); // 扣除额外收入
+
+      const resultDiv = document.getElementById('result');
+      const text = document.getElementById('resultText');
+      const desc = document.getElementById('resultDesc');
+
+      resultDiv.classList.remove('hidden');
+
+      if (W <= P * r) {
+        text.innerHTML = `🎉 <span class="text-green-600">永远花不完</span>`;
+        desc.textContent = `每年可安心花 ${formatMoney(W)}，本金只会越来越多`;
+        text.style.color = '#16a34a';
+      } else {
+        // 精确计算年数
+        const years = Math.log(W / (W - P * r)) / Math.log(1 + r);
+        const y = years.toFixed(1);
+        text.innerHTML = `第 <span class="text-orange-600">${y}</span> 年花完`;
+        desc.textContent = `本金将在第 ${y} 年耗尽`;
+        text.style.color = '#ea580c';
+      }
+
+      // 画曲线
+      drawChart(P, W, r);
+    }
+
+    function drawChart(P, W, r) {
+      const ctx = document.getElementById('balanceChart');
+      if (chartInstance) chartInstance.destroy();
+
+      let balance = P;
+      const yearsData = [];
+      const balanceData = [];
+      for (let year = 0; year <= 60; year++) {
+        yearsData.push(year);
+        balanceData.push(Math.max(balance, 0));
+        balance = balance * (1 + r) - W;
+        if (balance <= 0) break;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: yearsData,
+          datasets: [{
+            label: '剩余本金',
+            data: balanceData,
+            borderColor: '#3b82f6',
+            tension: 0.3,
+            borderWidth: 3,
+            fill: true,
+            backgroundColor: 'rgba(59,130,246,0.1)'
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { title: { display: true, text: '剩余本金（元）' } } }
+        }
+      });
+    }
+
+    // 生成完整彩色表格
+    function generateTable() {
+      const rate = parseFloat(document.getElementById('rate').value) / 100;
+      const principals = [1000000,1500000,3000000,5000000,10000000,20000000,30000000,50000000,100000000,200000000,300000000];
+      const spends = [20000,35000,50000,100000,200000,300000,500000,750000,1000000,1500000,2000000,2500000,3000000,5000000];
+
+      let html = `<div class="overflow-x-auto"><table class="w-full border-collapse text-sm">`;
+      html += `<thead><tr class="bg-blue-600 text-white"><th class="p-4">每年开销 \\ 本金</th>`;
+      principals.forEach(p => html += `<th class="p-4">${formatMoney(p)}</th>`);
+      html += `</tr></thead><tbody>`;
+
+      spends.forEach(spend => {
+        html += `<tr class="border-b"><td class="p-4 font-medium">${formatMoney(spend)}</td>`;
+        principals.forEach(p => {
+          let color = '';
+          let text = '';
+          if (spend <= p * rate) {
+            color = 'bg-green-200 dark:bg-green-900 text-green-800';
+            text = '永远花不完';
+          } else {
+            const years = Math.log(spend / (spend - p * rate)) / Math.log(1 + rate);
+            if (years < 1) {
+              color = 'bg-red-200 dark:bg-red-900 text-red-800';
+              text = '一年内消耗完';
+            } else {
+              color = 'bg-blue-100 dark:bg-blue-900 text-blue-700';
+              text = `第${years.toFixed(1)}年`;
+            }
+          }
+          html += `<td class="p-4 text-center ${color}">${text}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table></div>`;
+
+      document.getElementById('tableContainer').innerHTML = `<h2 class="text-2xl font-bold mb-4">完整财富自由指南表</h2>` + html;
+      document.getElementById('tableContainer').classList.remove('hidden');
+      document.getElementById('tableContainer').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 反向计算
+    function reverseCalculate() {
+      const years = parseFloat(document.getElementById('targetYears').value);
+      const W = parseFloat(document.getElementById('spend').value);
+      const r = parseFloat(document.getElementById('rate').value) / 100;
+      const extra = parseFloat(document.getElementById('extraIncome').value) || 0;
+      const effectiveW = Math.max(W - extra, 0);
+
+      if (effectiveW <= 0) {
+        document.getElementById('reverseResult').innerHTML = '额外收入已足够，无需本金 🎉';
+        return;
+      }
+
+      const P = effectiveW * (1 - Math.pow(1 + r, -years)) / r;
+      document.getElementById('reverseResult').innerHTML = `需要本金 <span class="text-3xl">${formatMoney(P)}</span>`;
+    }
+
+    // 4%法则
+    function toggleFourPercent() {
+      const btn = document.getElementById('fourBtn');
+      const P = parseFloat(document.getElementById('principal').value);
+      const fourSafe = P * 0.04;
+      const resultDiv = document.getElementById('fourResult');
+
+      if (btn.textContent === '开启4%法则') {
+        btn.textContent = '关闭4%法则';
+        resultDiv.classList.remove('hidden');
+        resultDiv.innerHTML = `4%法则安全每年开销：<span class="font-bold">${formatMoney(fourSafe)}</span><br>（经典美式FIRE永续策略）`;
+      } else {
+        btn.textContent = '开启4%法则';
+        resultDiv.classList.add('hidden');
+      }
+    }
+
+    // 导出PNG
+    function exportPNG() {
+      html2canvas(document.body).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'wealth-calculator.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    // 导出Excel
+    function exportExcel() {
+      const rate = parseFloat(document.getElementById('rate').value) / 100;
+      const principals = [100,150,300,500,1000,2000,3000,5000,10000,20000,30000];
+      const spends = [2,3.5,5,10,20,30,50,75,100,150,200,250,300,500];
+
+      const data = [['每年开销 \\ 本金 (万)', ...principals.map(p => p + '万')]];
+      spends.forEach(s => {
+        const row = [s + '万'];
+        principals.forEach(p => {
+          const P = p * 10000;
+          const W = s * 10000;
+          if (W <= P * rate) row.push('永远花不完');
+          else {
+            const y = Math.log(W / (W - P * rate)) / Math.log(1 + rate);
+            row.push(y < 1 ? '一年内消耗完' : `第${y.toFixed(1)}年`);
+          }
+        });
+        data.push(row);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, "财富自由表");
+      XLSX.writeFile(wb, "wealth-freedom.xlsx");
+    }
+
+    // 生成分享链接
+    function shareLink() {
+      const p = document.getElementById('principal').value;
+      const s = document.getElementById('spend').value;
+      const r = document.getElementById('rate').value;
+      const url = `${window.location.origin}${window.location.pathname}?p=${p}&s=${s}&r=${r}`;
+      navigator.clipboard.writeText(url).then(() => {
+        alert('✅ 分享链接已复制到剪贴板！发给朋友即可看到相同结果');
+      });
+    }
+
+    // 暗黑模式切换
+    function toggleDark() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    // 读取URL参数
+    function loadFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('p')) document.getElementById('principal').value = params.get('p');
+      if (params.has('s')) document.getElementById('spend').value = params.get('s');
+      if (params.has('r')) document.getElementById('rate').value = params.get('r');
+      updateValue(document.getElementById('principal'), 'pValue');
+      updateValue(document.getElementById('spend'), 'sValue');
+      updateValue(document.getElementById('rate'), 'rValue');
+    }
+
+    // 初始化
+    window.onload = function() {
+      initTailwind();
+      loadFromURL();
+      // 默认算一次
+      setTimeout(() => calculate(), 300);
+    };
+  </script>
+</body>
+</html>
